@@ -102,6 +102,12 @@ variable "pipelineSlackNotificationType" {
   type = string
 }
 
+variable "pipelineSpokeVpcStackName" {
+  type        = string
+  default     = "none"
+  description = "Name of the spoke VPC stack for dual running, or none"
+}
+
 variable "pipelineTestImageRepositoryUri" {
   type    = string
   default = null
