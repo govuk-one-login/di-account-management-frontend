@@ -4,6 +4,12 @@ import { cucumberReporter, defineBddConfig } from "playwright-bdd";
 import { env } from "./env";
 import { getBaseUrl } from "./utils/getBaseUrl";
 
+if (env.DEV_PLATFORM_STAGE) {
+  process.stdout.write(
+    `Running tests for pipeline stage ${env.DEV_PLATFORM_STAGE} against ${getBaseUrl()}\n`
+  );
+}
+
 const testDir = defineBddConfig({
   features: "tests/features/**/*.feature",
   steps: "tests/steps/**/*.ts",
