@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Request, Response } from "express";
 import { securityGet } from "../security-controller.js";
 import * as config from "../../../config.js";
+import { PATH_DATA } from "../../../app.constants.js";
+import { UserJourney } from "../../../utils/state-machine.js";
 
 describe("security controller", () => {
   let req: Partial<Request>;
@@ -27,6 +29,7 @@ describe("security controller", () => {
 
       expect(res.render).toHaveBeenCalledWith("security/index.njk", {
         supportGlobalLogout: false,
+        deleteAccountEnterPasswordUrl: `${PATH_DATA.ENTER_PASSWORD.url}?from=security&type=${UserJourney.DeleteAccount}`,
       });
     });
 
@@ -37,6 +40,7 @@ describe("security controller", () => {
 
       expect(res.render).toHaveBeenCalledWith("security/index.njk", {
         supportGlobalLogout: true,
+        deleteAccountEnterPasswordUrl: `${PATH_DATA.ENTER_PASSWORD.url}?from=security&type=${UserJourney.DeleteAccount}`,
       });
     });
   });
