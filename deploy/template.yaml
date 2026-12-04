@@ -198,6 +198,7 @@ Mappings:
       AMCTOKENURL: "https://amc-stub.home.dev.account.gov.uk/token"
       AMCCLIENTID: "fake_dev_amc_client_id"
       ENABLEPKCE: "1"
+      PASSKEYS: "1"
     build:
       NODEENV: "production"
       APIBASEURL: "https://oidc.build.account.gov.uk"
@@ -235,6 +236,7 @@ Mappings:
       AMCTOKENURL: "https://amc-stub.home.build.account.gov.uk/token"
       AMCCLIENTID: "fake_build_amc_client_id"
       ENABLEPKCE: "1"
+      PASSKEYS: "1"
     staging:
       NODEENV: "production"
       APIBASEURL: "https://oidc.staging.account.gov.uk"
@@ -272,6 +274,7 @@ Mappings:
       AMCTOKENURL: "https://2hdyiuvtug.execute-api.eu-west-2.amazonaws.com/v1/token"
       AMCCLIENTID: "home"
       ENABLEPKCE: "1"
+      PASSKEYS: "1"
     integration:
       NODEENV: "production"
       APIBASEURL: "https://oidc.integration.account.gov.uk"
@@ -309,6 +312,7 @@ Mappings:
       AMCTOKENURL: "https://votf1tvl36.execute-api.eu-west-2.amazonaws.com/v1/token"
       AMCCLIENTID: "home"
       ENABLEPKCE: "1"
+      PASSKEYS: "1"
     production:
       NODEENV: "production"
       APIBASEURL: "https://oidc.account.gov.uk"
@@ -347,6 +351,7 @@ Mappings:
       AMCTOKENURL: "https://h06vqhfzgi.execute-api.eu-west-2.amazonaws.com/v1/token"
       AMCCLIENTID: "home"
       ENABLEPKCE: "1"
+      PASSKEYS: "1"
 
 Resources:
   #
@@ -895,6 +900,9 @@ Resources:
             - Name: "ENABLE_PKCE"
               Value:
                 !FindInMap [EnvironmentVariables, !Ref Environment, ENABLEPKCE]
+            - Name: "PASSKEYS"
+              Value:
+                !FindInMap [EnvironmentVariables, !Ref Environment, PASSKEYS]
       Cpu: !FindInMap [Container, !Ref Environment, CPU]
       Memory: !FindInMap [Container, !Ref Environment, Memory]
       ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn

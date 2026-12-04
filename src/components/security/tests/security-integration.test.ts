@@ -4,6 +4,7 @@ import { testComponent } from "../../../../test/utils/helpers";
 import * as cheerio from "cheerio";
 import * as nock from "nock";
 import { PATH_DATA } from "../../../app.constants";
+import { getLastNDigits } from "../../../utils/phone-number.js";
 import { UnsecuredJWT } from "jose";
 
 const { url } = PATH_DATA.SECURITY;
@@ -37,6 +38,40 @@ describe("Integration:: security", () => {
     const app = await appWithMiddlewareSetup();
     const response = await request(app).get(url);
     expect(response.status).toBe(200);
+  });
+
+  it("should display a redacted phone number when one is available", async () => {
+    const app = await appWithMiddlewareSetup({ mfaMethodType: "SMS" });
+    const phoneNumberLastFourDigits = getLastNDigits(TEST_USER_PHONE_NUMBER, 4);
+    await request(app)
+      .get(url)
+      .expect(function (res) {
+        const $ = cheerio.load(res.text);
+        expect(res.status).toBe(200);
+        expect($(testComponent("mfa-summary-list")).text()).toContain(
+          phoneNumberLastFourDigits
+        );
+      });
+  });
+
+  it("should not attempt to display phone number when none is known", async () => {
+    const { isPhoneNumberVerified, ...nonIsPhoneVerifiedSessionProperties } =
+      DEFAULT_USER_SESSION;
+
+    const app = await appWithMiddlewareSetup({
+      customUserSession: {
+        ...nonIsPhoneVerifiedSessionProperties,
+        isPhoneNumberVerified: false,
+      },
+    });
+
+    await request(app)
+      .get(url)
+      .expect(function (res) {
+        const $ = cheerio.load(res.text);
+        expect(res.status).toBe(200);
+        expect($(testComponent("change-phone-number")).length).toBe(0);
+      });
   });
 
   it("should display link to activity log", async () => {
@@ -73,13 +108,27 @@ describe("Integration:: security", () => {
   });
 
   it("should display link to sign in details page and NOT show account management options when passkeys flag is true", async () => {
-    const app = await appWithMiddlewareSetup();
+    const app = await appWithMiddlewareSetup({ passkeysEnabled: true });
     await request(app)
       .get(url)
       .expect(function (res) {
         const $ = cheerio.load(res.text);
         expect(res.status).toBe(200);
         expect($(testComponent("sign-in-details-section")).length).toBe(1);
+        expect($(testComponent("account-management-options")).length).toBe(0);
+      });
+  });
+
+  it("should NOT display link to sign in details page, and show account management options when passkeysEnabled is false", async () => {
+    const app = await appWithMiddlewareSetup({ passkeysEnabled: false });
+    await request(app)
+      .get(url)
+      .expect(function (res) {
+        const $ = cheerio.load(res.text);
+        expect(res.status).toBe(200);
+
+        expect($(testComponent("sign-in-details-section")).length).toBe(0);
+        expect($(testComponent("account-management-options")).length).toBe(2);
       });
   });
 });
@@ -108,6 +157,10 @@ const appWithMiddlewareSetup = async (config: any = {}) => {
 
   vi.spyOn(configFuncs, "supportGlobalLogout").mockImplementation(() => {
     return config.supportGlobalLogout;
+  });
+
+  vi.spyOn(configFuncs, "passkeysEnabled").mockImplementation(() => {
+    return config.passkeysEnabled;
   });
 
   const mfaMethods =

@@ -15,6 +15,7 @@
     "backToSecurityButtonText": "Back to Security",
     "backToSignInDetailsButtonText": "Back to sign in details",
     "cancelAndGoBackText": "Cancel and go back",
+    "backSecurity": "Go back to Security",
     "backActivityHistory": "Back to activity history",
     "backSignInDetails": "Go back to sign in details",
     "backToGovUKButtonText": "Go to the GOV.UK homepage",
@@ -149,6 +150,39 @@
     "security": {
       "title": "Security",
       "header": "Security",
+      "accountDetails": {
+        "heading": "Your sign in details",
+        "summaryList": {
+          "email": "Email address",
+          "password": "Password",
+          "changeEmail": "Change email address",
+          "changePassword": "Change password"
+        }
+      },
+      "mfaSection": {
+        "heading": "How you get security codes to sign in",
+        "defaultMethod": {
+          "heading": "Your default method",
+          "phoneNumber": {
+            "title": "Text message to your phone number ending with [phoneNumber]",
+            "change": "Change phone number"
+          },
+          "app": {
+            "title": "Authenticator app",
+            "change": "Change authenticator app"
+          },
+          "change": "Use a different default method"
+        },
+        "backup": {
+          "heading": "Your back-up method",
+          "headingNoBackup": "Add a back-up method",
+          "paragraph": "We recommend you add a back-up method for getting security codes.",
+          "paragraph2": "This will make sure you can always sign in, even if you cannot get security codes using your default method.",
+          "link": "Add a back-up method",
+          "removeLink": "Remove back-up method",
+          "switchLink": "Switch back-up and default methods"
+        }
+      },
       "manageEmailSubscriptions": {
         "heading": "GOV.UK email subscriptions",
         "link": "Manage your GOV.UK email subscriptions",
@@ -677,6 +711,7 @@
       "detailTextLine2": "You can use an authenticator app on your smartphone, tablet or desktop computer. Download an authenticator app for your smartphone or tablet from your app store or search online for an authenticator app for your computer.",
       "paragraph3": "To set up an authenticator app to get security codes:",
       "paragraph3hasBackupAuthAppp": "To get security codes using your authenticator app:",
+      "listItem1Security": "Go back to <strong>Security</strong>",
       "listItem1SignInDetails": "Go back to <strong>sign in details</strong>",
       "listItem2": "Select <strong>Use a different default method</strong>",
       "listItem2hasBackupAuthApp": "Select <strong>Switch back-up and default methods</strong>",
@@ -736,7 +771,8 @@
               },
               {
                 "href": "https://www.gov.uk/guidance/using-a-passkey-to-sign-in-to-govuk-one-login",
-                "text": "Using a passkey"
+                "text": "Using a passkey",
+                "only_show_when_passkeys_are_enabled": true
               },
               {
                 "href": "https://www.gov.uk/guidance/changing-the-sign-in-details-for-your-govuk-one-login",
