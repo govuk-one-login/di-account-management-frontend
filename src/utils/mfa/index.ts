@@ -38,11 +38,9 @@ function handleSmsMethod(
   const lastDigits = getLastNDigits(phoneNumber, 4);
   return {
     text: t(
-      "pages.signInDetails.mfaSection.defaultMethod.phoneNumber.title"
+      "pages.security.mfaSection.defaultMethod.phoneNumber.title"
     ).replace("[phoneNumber]", lastDigits),
-    linkText: t(
-      "pages.signInDetails.mfaSection.defaultMethod.phoneNumber.change"
-    ),
+    linkText: t("pages.security.mfaSection.defaultMethod.phoneNumber.change"),
     linkHref: `${enterPasswordUrl}&type=changePhoneNumber`,
     priorityIdentifier,
   };
@@ -54,8 +52,8 @@ function handleAuthAppMethod(
   priorityIdentifier: string
 ) {
   return {
-    text: t("pages.signInDetails.mfaSection.defaultMethod.app.title"),
-    linkText: t("pages.signInDetails.mfaSection.defaultMethod.app.change"),
+    text: t("pages.security.mfaSection.defaultMethod.app.title"),
+    linkText: t("pages.security.mfaSection.defaultMethod.app.change"),
     linkHref: `${enterPasswordUrl}&type=changeAuthApp`,
     priorityIdentifier,
   };

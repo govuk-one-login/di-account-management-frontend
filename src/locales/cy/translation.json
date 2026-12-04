@@ -15,6 +15,7 @@
     "backToSecurityButtonText": "Yn ôl i’r dudalen Ddiogelwch",
     "backToSignInDetailsButtonText": "Yn ôl i fanylion mewngofnodi",
     "cancelAndGoBackText": "Canslo a mynd yn ôl",
+    "backSecurity": "Yn ôl i Diogelwch",
     "backSignInDetails": "Ewch yn ôl i fanylion mewngofnodi",
     "backActivityHistory": "Yn ôl i hanes gweithgaredd",
     "backToGovUKButtonText": "Ewch i hafan GOV.UK",
@@ -146,6 +147,39 @@
     "security": {
       "title": "Diogelwch",
       "header": "Diogelwch",
+      "accountDetails": {
+        "heading": "Eich manylion mewngofnodi",
+        "summaryList": {
+          "email": "Cyfeiriad e-bost",
+          "password": "Cyfrinair",
+          "changeEmail": "Newid cyfeiriad e-bost",
+          "changePassword": "Newid cyfrinair"
+        }
+      },
+      "mfaSection": {
+        "heading": "Sut rydych yn cael codau diogelwch i fewngofnodi",
+        "defaultMethod": {
+          "heading": "Eich dull diofyn",
+          "phoneNumber": {
+            "title": "Neges destun i'ch rhif ffôn sy'n gorffen gyda [phoneNumber]",
+            "change": "Newid rhif ffôn"
+          },
+          "app": {
+            "title": "Ap dilysydd",
+            "change": "Newid ap dilysydd"
+          },
+          "change": "Defnyddio dull diofyn gwahanol"
+        },
+        "backup": {
+          "heading": "Eich dull wrth gefn",
+          "headingNoBackup": "Ychwanegu  dull wrth gefn",
+          "paragraph": "Rydym yn argymell eich bod yn ychwanegu dull wrth gefn ar gyfer cael codau diogelwch.",
+          "paragraph2": "Bydd hyn yn gwneud yn siŵr y gallwch fewngofnodi bob amser, hyd yn oed os na allwch gael codau diogelwch drwy ddefnyddio'ch dull diofyn.",
+          "link": "Ychwanegu  dull wrth gefn",
+          "removeLink": "Tynnu dull wrth gefn",
+          "switchLink": "Newid dulliau dull wrth gefn a diofyn"
+        }
+      },
       "manageEmailSubscriptions": {
         "heading": "Tanysgrifiadau e-bost GOV.UK",
         "link": "Rheoli eich tanysgrifiadau e-bost GOV.UK",
@@ -505,6 +539,7 @@
       "detailTextLine2": "Gallwch ddefnyddio ap dilysydd ar eich ffôn clyfar, tabled neu gyfrifiadur. Lawrlwythwch ap dilysu ar gyfer eich ffôn clyfar neu dabled o'ch siop apiau neu chwiliwch ar-lein am ap dilysu ar gyfer eich cyfrifiadur.",
       "paragraph3": "I sefydlu ap dilysu i gael codau diogelwch:",
       "paragraph3hasBackupAuthApp": "I gael codau diogelwch gan ddefnyddio'ch ap dilysu:",
+      "listItem1Security": "Ewch yn ôl i <strong>Diogelwch</strong>",
       "listItem1SignInDetails": "Ewch yn ôl i <strong>fanylion mewngofnodi</strong>",
       "listItem2": "Dewiswch <strong>Defnyddio dull diofyn gwahanol</strong>",
       "listItem2hasBackupAuthApp": "Dewiswch <strong>Newid dulliau wrth gefn a diofyn</strong>",
@@ -550,7 +585,8 @@
               },
               {
                 "href": "https://www.gov.uk/guidance/using-a-passkey-to-sign-in-to-govuk-one-login.cy",
-                "text": "Defnyddio allwedd mynediad"
+                "text": "Defnyddio allwedd mynediad",
+                "only_show_when_passkeys_are_enabled": true
               },
               {
                 "href": "https://www.gov.uk/guidance/changing-the-sign-in-details-for-your-govuk-one-login.cy",

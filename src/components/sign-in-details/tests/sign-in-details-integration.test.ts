@@ -5,6 +5,7 @@ import * as cheerio from "cheerio";
 import * as nock from "nock";
 import { PATH_DATA } from "../../../app.constants";
 import { getLastNDigits } from "../../../utils/phone-number.js";
+import * as config from "../../../config.js";
 
 import { UnsecuredJWT } from "jose";
 
@@ -33,6 +34,15 @@ const DEFAULT_USER_SESSION = {
 describe("Integration:: signInDetails", () => {
   beforeEach(() => {
     nock.cleanAll();
+    vi.spyOn(config, "passkeysEnabled").mockReturnValue(true);
+  });
+
+  it("should not return signInDetails page when feature flag is off", async () => {
+    vi.spyOn(config, "passkeysEnabled").mockReturnValue(false);
+
+    const app = await appWithMiddlewareSetup();
+    const response = await request(app).get(url);
+    expect(response.status).toBe(404);
   });
 
   it("should return signInDetails page", async () => {

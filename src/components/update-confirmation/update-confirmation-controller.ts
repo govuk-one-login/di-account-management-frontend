@@ -23,6 +23,7 @@ import { MetricUnit } from "@aws-lambda-powertools/metrics";
 import { getPasskeyConvenienceMetadataByAaguid } from "../../utils/passkeysConvenienceMetadata/index.js";
 import { createMfaClient } from "../../utils/mfaClient/index.js";
 import { AMJourneyValidBackRoutes } from "../../types.js";
+import { passkeysEnabled } from "../../config.js";
 import { convertPageQueryStringToNumber } from "../../utils/convertPageQueryStringToNumber.js";
 
 interface BackButton {
@@ -31,11 +32,19 @@ interface BackButton {
 }
 
 export function passkeyEnabledBackRoute(): string {
-  return AMJourneyValidBackRoutes["sign-in-details"].url;
+  if (passkeysEnabled()) {
+    return AMJourneyValidBackRoutes["sign-in-details"].url;
+  } else {
+    return AMJourneyValidBackRoutes["security"].url;
+  }
 }
 
 export function passkeyEnabledBackButtonText(req: Request): string {
-  return req.t("general.backToSignInDetailsButtonText");
+  if (passkeysEnabled()) {
+    return req.t("general.backToSignInDetailsButtonText");
+  } else {
+    return req.t("general.backToSecurityButtonText");
+  }
 }
 
 export function updateEmailConfirmationGet(req: Request, res: Response): void {

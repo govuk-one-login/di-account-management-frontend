@@ -29,7 +29,16 @@ describe("securityRouter", () => {
     return { handlers, mfaMiddleware, requiresAuth, securityController };
   }
 
-  it("should not include mfaMethodMiddleware", async () => {
+  it("should include mfaMethodMiddleware when passkeys are disabled", async () => {
+    const { handlers, mfaMiddleware, requiresAuth, securityController } =
+      await getHandlers(false);
+
+    expect(handlers).toContain(mfaMiddleware.mfaMethodMiddleware);
+    expect(handlers).toContain(requiresAuth.requiresAuthMiddleware);
+    expect(handlers).toContain(securityController.securityGet);
+  });
+
+  it("should not include mfaMethodMiddleware when passkeys are enabled", async () => {
     const { handlers, mfaMiddleware, requiresAuth, securityController } =
       await getHandlers(true);
 

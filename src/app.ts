@@ -21,6 +21,7 @@ import {
   getSessionSecret,
   supportSearchableList,
   supportGlobalLogout,
+  passkeysEnabled,
 } from "./config.js";
 import { logErrorMiddleware } from "./middleware/log-error-middleware.js";
 import { pageNotFoundHandler } from "./handlers/page-not-found-handler.js";
@@ -305,9 +306,11 @@ async function createApp(): Promise<express.Application> {
   app.use(trackAndRedirectRouter);
   app.use(amcCallbackRouter);
 
-  app.use(signInDetailsRouter);
-  app.use(createNewPasskeyRouter);
-  app.use(removePasskeyRouter);
+  if (passkeysEnabled()) {
+    app.use(signInDetailsRouter);
+    app.use(createNewPasskeyRouter);
+    app.use(removePasskeyRouter);
+  }
 
   // Router for all previously used URLs, that we want to redirect on
   // No URL left behind policy
