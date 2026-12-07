@@ -123,13 +123,12 @@
       "heading": "Gwasanaethau y gallwch eu defnyddio gyda GOV.UK One Login",
       "paragraphs": [
         "Ar hyn o bryd gallwch ond ei ddefnyddio i gael mynediad i rai gwasanaethau'r llywodraeth.",
-        "Yn y dyfodol, byddwch yn gallu ei ddefnyddio i gael mynediad i bob gwasanaeth ar GOV.UK."
+        "Yn y dyfodol, byddwch yn gallu ei ddefnyddio i gael mynediad i bob gwasanaeth ar GOV.UK.",
+        "Nid yw'r rhestr hon yn dangos pob gwasanaeth sy'n defnyddio GOV.UK One Login.",
+        "Mae rhai gwasanaethau cysylltiedig wedi'u grwpio gyda'i gilydd, ac nid yw rhai gwasanaethau newydd yn cael rhestru nes eu bod ar gael i bawb."
       ],
       "searchLabel": "Chwilio am wasanaeth yn Gymraeg",
       "searchButton": "Chwilio am wasanaethau sy'n defnyddio GOV.UK One Login sydd ar gael yn Gymraeg",
-      "oneResult": "1 canlyniad",
-      "manyResults": "[count] canlyniad",
-      "noResults": "0 canlyniad",
       "sortedText": "Trefnwyd o A i Z",
       "noResultsBlock": {
         "heading": "Dim canlyniadau yn cyfateb",
@@ -857,7 +856,9 @@
           "detailTextLine2": "Gan eich bod eisoes yn defnyddio ap dilysu i gael codau diogelwch, ni allwch ychwanegu un arall fel dull wrth gefn."
         }
       },
-      "errors": { "required": "Dewiswch ffordd i gael codau diogelwch" }
+      "errors": {
+        "required": "Dewiswch ffordd i gael codau diogelwch"
+      }
     },
     "addBackupApp": {
       "title": "Sefydlu ap dilysydd",
