@@ -1702,13 +1702,80 @@ Resources:
         - Key: Owner
           Value: !Ref OwnerTagValue
 
+  # Production listener rule that ECS shifts traffic on during canary deployments.
+  ApplicationLoadBalancerListenerRuleDefaultSpoke:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Condition: UseSpokeVpc
+    Properties:
+      Actions:
+        - Type: forward
+          ForwardConfig:
+            TargetGroups:
+              - TargetGroupArn: !Ref ApplicationLoadBalancerTargetGroupSpoke
+                Weight: 100
+              - TargetGroupArn: !Ref ApplicationLoadBalancerTargetGroupGreenSpoke
+                Weight: 0
+      Conditions:
+        - Field: path-pattern
+          PathPatternConfig:
+            Values:
+              - "/*"
+      ListenerArn: !Ref ApplicationLoadBalancerListenerHTTPSSpoke
+      Priority: 100
+
+  ECSInfrastructureRoleSpoke:
+    Type: AWS::IAM::Role
+    Condition: UseSpokeVpc
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/AmazonECSInfrastructureRolePolicyForLoadBalancers"
+      PermissionsBoundary: !If
+        - UsePermissionsBoundary
+        - !Ref PermissionsBoundary
+        - !Ref AWS::NoValue
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-ECSInfrastructureRoleSpoke"
+        - Key: Service
+          Value: ci/cd
+        - Key: Source
+          Value: !Ref SourceTagValue
+        - Key: Product
+          Value: !Ref ProductTagValue
+        - Key: System
+          Value: !Ref SystemTagValue
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTagValue
+
   ContainerServiceSpoke:
     Type: AWS::ECS::Service
     Condition: UseSpokeVpc
     Properties:
       Cluster: !Ref ECSCluster
       DeploymentController:
-        Type: CODE_DEPLOY
+        Type: ECS
+      DeploymentConfiguration:
+        Strategy: CANARY
+        CanaryConfiguration:
+          CanaryPercent: 50
+          CanaryBakeTimeInMinutes: 5
+        BakeTimeInMinutes: 5
+        Alarms:
+          AlarmNames:
+            - !Ref ELB5XX10PercentAlarmSpoke
+            - !Ref LoggerErrorRateAlarm
+          Enable: true
+          Rollback: true
       PropagateTags: SERVICE
       HealthCheckGracePeriodSeconds: 5
       CapacityProviderStrategy:
@@ -1718,6 +1785,10 @@ Resources:
         - ContainerName: !Sub "${AWS::StackName}-TaskDefinition"
           ContainerPort: !Ref ContainerPort
           TargetGroupArn: !Ref ApplicationLoadBalancerTargetGroupSpoke
+          AdvancedConfiguration:
+            AlternateTargetGroupArn: !Ref ApplicationLoadBalancerTargetGroupGreenSpoke
+            ProductionListenerRule: !Ref ApplicationLoadBalancerListenerRuleDefaultSpoke
+            RoleArn: !GetAtt ECSInfrastructureRoleSpoke.Arn
       NetworkConfiguration:
         AwsvpcConfiguration:
           AssignPublicIp: DISABLED
@@ -1726,9 +1797,8 @@ Resources:
           Subnets:
             - Fn::ImportValue: !Sub "${SpokeVpcStackName}-ProtectedSubnetIdA"
             - Fn::ImportValue: !Sub "${SpokeVpcStackName}-ProtectedSubnetIdB"
-      # Required to create a CODE_DEPLOY service. Remove in a follow-up deploy
-      # once the service exists (as done for ContainerService), after which
-      # ECSCanaryDeploymentStackSpoke manages task definition updates.
+      # The spoke service uses ECS-native canary deployments, so CloudFormation
+      # drives task definition updates and this property is kept permanently.
       TaskDefinition: !Ref TaskDefinition
       Tags:
         - Key: Product
@@ -2890,35 +2960,6 @@ Resources:
           - ELB5XX10PercentAlarm: !Ref ELB5XX10PercentAlarm
             LoggerErrorRateAlarm: !Ref LoggerErrorRateAlarm
 
-  ECSCanaryDeploymentStackSpoke:
-    Type: AWS::CloudFormation::Stack
-    Condition: UseSpokeVpc
-    DeletionPolicy: Delete
-    UpdateReplacePolicy: Delete
-    Properties:
-      TemplateURL: https://template-storage-templatebucket-1upzyw6v9cs42.s3.amazonaws.com/ecs-canary-deployment/template.yaml
-      Parameters:
-        VpcId: !Sub ${SpokeVpcStackName}-VpcId
-        PermissionsBoundary:
-          Fn::ImportValue: !Sub "${AWS::StackName}-ECSCanaryPermissionsBoundaryArn"
-        CodeSigningConfigArn: !If
-          - UseCodeSigning
-          - !Ref CodeSigningConfigArn
-          - !Ref AWS::NoValue
-        ECSClusterName: !Ref ECSCluster
-        ECSServiceName: !GetAtt ContainerServiceSpoke.Name
-        TargetGroupName: !GetAtt ApplicationLoadBalancerTargetGroupSpoke.TargetGroupName
-        GreenTargetGroupName: !GetAtt ApplicationLoadBalancerTargetGroupGreenSpoke.TargetGroupName
-        LoadBalancerListenerARN: !Ref ApplicationLoadBalancerListenerHTTPSSpoke
-        ECSServiceTaskDefinition: !Ref TaskDefinition
-        DeploymentStrategy: !Ref DeploymentStrategy
-        ContainerName: !Sub "${AWS::StackName}-TaskDefinition"
-        ContainerPort: !Ref ContainerPort
-        CloudWatchAlarms: !Sub
-          - "${ELB5XX10PercentAlarmSpoke},${LoggerErrorRateAlarm}"
-          - ELB5XX10PercentAlarmSpoke: !Ref ELB5XX10PercentAlarmSpoke
-            LoggerErrorRateAlarm: !Ref LoggerErrorRateAlarm
-
 Outputs:
   ApiGatewayEndpoint:
     Description: The base URI for this application.
@@ -2926,3 +2967,7 @@ Outputs:
   CloudFrontDistributionEndpoint:
     Description: The Application URL.
     Value: !FindInMap [EnvironmentVariables, !Ref Environment, BASEURL]
+  ApplicationLoadBalancerSpokeArn:
+    Condition: UseSpokeVpc
+    Description: The ARN of the spoke VPC application load balancer, used as the CloudFront VPC origin.
+    Value: !Ref ApplicationLoadBalancerSpoke
