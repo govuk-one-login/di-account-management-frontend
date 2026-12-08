@@ -1752,6 +1752,10 @@ Resources:
           Subnets:
             - Fn::ImportValue: !Sub "${SpokeVpcStackName}-ProtectedSubnetIdA"
             - Fn::ImportValue: !Sub "${SpokeVpcStackName}-ProtectedSubnetIdB"
+      # Required to create a CODE_DEPLOY service. Remove in a follow-up deploy
+      # once the service exists (as done for ContainerService), after which
+      # ECSCanaryDeploymentStackSpoke manages task definition updates.
+      TaskDefinition: !Ref TaskDefinition
       Tags:
         - Key: Product
           Value: !Ref ProductTagValue
