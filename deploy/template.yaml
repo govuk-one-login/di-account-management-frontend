@@ -1627,19 +1627,6 @@ Resources:
     Condition: UseSpokeVpc
     Properties:
       GroupDescription: Security Group for the Spoke VPC Application Load Balancer
-      GroupName: !Join
-        - "-"
-        - - !Ref AWS::StackName
-          - ApplicationLoadBalancerSpoke
-          - Fn::Select:
-              - 4
-              - Fn::Split:
-                  - "-"
-                  - Fn::Select:
-                      - 2
-                      - Fn::Split:
-                          - "/"
-                          - Ref: AWS::StackId
       VpcId:
         Fn::ImportValue: !Sub "${SpokeVpcStackName}-VpcId"
       Tags:
@@ -1691,19 +1678,6 @@ Resources:
     Condition: UseSpokeVpc
     Properties:
       GroupDescription: !Sub "Security Group to access the ${AWS::StackName} Spoke Container Service"
-      GroupName: !Join
-        - "-"
-        - - !Ref AWS::StackName
-          - ContainerServiceSpoke
-          - Fn::Select:
-              - 4
-              - Fn::Split:
-                  - "-"
-                  - Fn::Select:
-                      - 2
-                      - Fn::Split:
-                          - "/"
-                          - Ref: AWS::StackId
       SecurityGroupIngress:
         - Description: !Sub "Allow traffic from the load balancer on port ${ContainerPort}"
           SourceSecurityGroupId: !GetAtt ApplicationLoadBalancerSecurityGroupSpoke.GroupId
