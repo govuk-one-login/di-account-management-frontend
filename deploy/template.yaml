@@ -117,18 +117,6 @@ Conditions:
           - !Ref SpokeVpcStackName
           - "none"
 
-  UseSpokeVpcOriginIngress:
-    Fn::And:
-      - Condition: UseSpokeVpc
-      - Fn::Not:
-          - Fn::Equals:
-              - !FindInMap [
-                  SpokeVpc,
-                  !Ref Environment,
-                  VpcOriginSecurityGroupId,
-                ]
-              - "none"
-
   UsePermissionsBoundary:
     Fn::Not:
       - Fn::Equals:
@@ -156,20 +144,6 @@ Mappings:
   ElasticLoadBalancerAccountIds:
     eu-west-2:
       AccountId: 652711504416
-  # Security group ID of the CloudFront VPC origin in the spoke VPC. Leave as
-  # "none" until the VPC origin exists; the spoke ALB HTTPS ingress rule is only
-  # created when this is set.
-  SpokeVpc:
-    dev:
-      VpcOriginSecurityGroupId: "none"
-    build:
-      VpcOriginSecurityGroupId: "none"
-    staging:
-      VpcOriginSecurityGroupId: "none"
-    integration:
-      VpcOriginSecurityGroupId: "none"
-    production:
-      VpcOriginSecurityGroupId: "none"
   Container:
     dev:
       CPU: 1024
@@ -1607,22 +1581,48 @@ Resources:
         - Key: Owner
           Value: !Ref OwnerTagValue
 
-  # Ingress is restricted to the security group of the CloudFront VPC origin.
-  # It is only created once the VPC origin security group ID has been set for
-  # the environment in the SpokeVpc mapping (the VPC origin must exist first).
+  # Ingress is restricted to the security group of the CloudFront VPC origin,
+  # exported by the devplatform-cloudfront stack.
   ApplicationLoadBalancerSecurityGroupIngressHTTPSSpoke:
     Type: AWS::EC2::SecurityGroupIngress
-    Condition: UseSpokeVpcOriginIngress
+    Condition: UseSpokeVpc
     Properties:
       GroupId: !GetAtt ApplicationLoadBalancerSecurityGroupSpoke.GroupId
-      SourceSecurityGroupId: !FindInMap
-        - SpokeVpc
-        - !Ref Environment
-        - VpcOriginSecurityGroupId
-      Description: Allows HTTPS traffic from the VPC origin on port 443
+      SourceSecurityGroupId:
+        Fn::ImportValue: devplatform-cloudfront-VpcOriginSgId
+      Description: Allows HTTPS traffic from the CloudFront VPC origin on port 443
       IpProtocol: tcp
       FromPort: 443
       ToPort: 443
+
+  ApplicationLoadBalancerSecurityGroupIngressHTTPSpoke:
+    Type: AWS::EC2::SecurityGroupIngress
+    Condition: UseSpokeVpc
+    Properties:
+      GroupId: !GetAtt ApplicationLoadBalancerSecurityGroupSpoke.GroupId
+      SourceSecurityGroupId:
+        Fn::ImportValue: devplatform-cloudfront-VpcOriginSgId
+      Description: Allows HTTP traffic from the CloudFront VPC origin on port 80 for the redirect to HTTPS
+      IpProtocol: tcp
+      FromPort: 80
+      ToPort: 80
+
+  ApplicationLoadBalancerListenerHTTPSpoke:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Condition: UseSpokeVpc
+    Properties:
+      DefaultActions:
+        - Type: redirect
+          RedirectConfig:
+            Host: "#{host}"
+            Path: "/#{path}"
+            Port: "443"
+            Protocol: HTTPS
+            Query: "#{query}"
+            StatusCode: HTTP_301
+      LoadBalancerArn: !Ref ApplicationLoadBalancerSpoke
+      Port: 80
+      Protocol: HTTP
 
   ApplicationLoadBalancerSecurityGroupEgressSpoke:
     Type: AWS::EC2::SecurityGroupEgress
