@@ -12,6 +12,12 @@ Parameters:
     Description: >
       The name of the stack that defines the VPC in which this container will run.
     Type: String
+  SpokeVpcStackName:
+    Description: >
+      The name of the stack that defines the spoke VPC used for dual running,
+      or "none" to deploy to the legacy VPC only.
+    Type: String
+    Default: none
   CodeSigningConfigArn:
     Type: String
     Description: >
@@ -103,6 +109,12 @@ Conditions:
     Fn::Not:
       - Fn::Equals:
           - !Ref CodeSigningConfigArn
+          - "none"
+
+  UseSpokeVpc:
+    Fn::Not:
+      - Fn::Equals:
+          - !Ref SpokeVpcStackName
           - "none"
 
   UsePermissionsBoundary:
@@ -1427,6 +1439,445 @@ Resources:
       Priority: 10
 
   #
+  # Spoke VPC (dual running): duplicated VPC-bound resources
+  #
+
+  ApplicationLoadBalancerSpoke:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Condition: UseSpokeVpc
+    Properties:
+      Scheme: internal
+      Type: application
+      SecurityGroups:
+        - !GetAtt ApplicationLoadBalancerSecurityGroupSpoke.GroupId
+      Subnets:
+        - Fn::ImportValue: !Sub "${SpokeVpcStackName}-ProtectedSubnetIdA"
+        - Fn::ImportValue: !Sub "${SpokeVpcStackName}-ProtectedSubnetIdB"
+      LoadBalancerAttributes:
+        - Key: access_logs.s3.enabled
+          Value: "true"
+        - Key: access_logs.s3.bucket
+          Value: !Sub "di-lb-access-logs-${AWS::AccountId}-${AWS::Region}"
+        - Key: routing.http.drop_invalid_header_fields.enabled
+          Value: "true"
+        - Key: deletion_protection.enabled
+          Value: !If [IsProduction, "true", "false"]
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-ApplicationLoadBalancerSpoke"
+        - Key: Service
+          Value: ci/cd
+        - Key: Source
+          Value: !Ref SourceTagValue
+        - Key: Product
+          Value: !Ref ProductTagValue
+        - Key: System
+          Value: !Ref SystemTagValue
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTagValue
+
+  ApplicationLoadBalancerTargetGroupSpoke:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Condition: UseSpokeVpc
+    Properties:
+      HealthCheckEnabled: TRUE
+      HealthCheckProtocol: HTTP
+      HealthCheckPath: /healthcheck
+      HealthCheckTimeoutSeconds: 2
+      HealthCheckIntervalSeconds: 5
+      HealthyThresholdCount: 2
+      HealthCheckPort: !Ref ContainerPort
+      Port: !Ref ContainerPort
+      Protocol: HTTP
+      ProtocolVersion: HTTP1
+      Matcher:
+        HttpCode: "200"
+      TargetType: ip
+      VpcId:
+        Fn::ImportValue: !Sub "${SpokeVpcStackName}-VpcId"
+      TargetGroupAttributes:
+        - Key: "deregistration_delay.timeout_seconds"
+          Value: "62"
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-ApplicationLoadBalancerTargetGroupSpoke"
+        - Key: Service
+          Value: ci/cd
+        - Key: Source
+          Value: !Ref SourceTagValue
+        - Key: Product
+          Value: !Ref ProductTagValue
+        - Key: System
+          Value: !Ref SystemTagValue
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTagValue
+
+  # The VPC origin only allows HTTPS, so the spoke load balancer has an HTTPS
+  # listener only (no HTTP redirect listener).
+  ApplicationLoadBalancerListenerHTTPSSpoke:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Condition: UseSpokeVpc
+    Properties:
+      # checkov:skip=CKV_AWS_2:Listener uses HTTPS with the platform hosted zone certificate.
+      DefaultActions:
+        - TargetGroupArn: !Ref ApplicationLoadBalancerTargetGroupSpoke
+          Type: forward
+      LoadBalancerArn: !Ref ApplicationLoadBalancerSpoke
+      Port: 443
+      Protocol: HTTPS
+      Certificates:
+        - CertificateArn: !Sub "{{resolve:ssm:/${Environment}/Platform/ACM/HostedZone/Certificate/Home/ARN}}"
+      SslPolicy: "ELBSecurityPolicy-FS-1-2-Res-2020-10"
+
+  ApplicationLoadBalancerListenerRuleRobotsSpoke:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Condition: UseSpokeVpc
+    Properties:
+      Actions:
+        - Type: fixed-response
+          FixedResponseConfig:
+            ContentType: text/plain
+            MessageBody: !If
+              - IsProduction
+              - |
+                User-agent: *
+                Disallow:
+              - |
+                User-agent: *
+                Disallow: /
+            StatusCode: 200
+      Conditions:
+        - Field: path-pattern
+          PathPatternConfig:
+            Values:
+              - "/robots.txt"
+      ListenerArn: !Ref ApplicationLoadBalancerListenerHTTPSSpoke
+      Priority: 10
+
+  ApplicationLoadBalancerSecurityGroupSpoke:
+    Type: AWS::EC2::SecurityGroup
+    Condition: UseSpokeVpc
+    Properties:
+      GroupDescription: Security Group for the Spoke VPC Application Load Balancer
+      VpcId:
+        Fn::ImportValue: !Sub "${SpokeVpcStackName}-VpcId"
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-ApplicationLoadBalancerSecurityGroupSpoke"
+        - Key: Service
+          Value: ci/cd
+        - Key: Source
+          Value: !Ref SourceTagValue
+        - Key: Product
+          Value: !Ref ProductTagValue
+        - Key: System
+          Value: !Ref SystemTagValue
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTagValue
+
+  # Ingress is restricted to the security group of the CloudFront VPC origin,
+  # exported by the devplatform-cloudfront stack.
+  ApplicationLoadBalancerSecurityGroupIngressHTTPSSpoke:
+    Type: AWS::EC2::SecurityGroupIngress
+    Condition: UseSpokeVpc
+    Properties:
+      GroupId: !GetAtt ApplicationLoadBalancerSecurityGroupSpoke.GroupId
+      SourceSecurityGroupId:
+        Fn::ImportValue: devplatform-cloudfront-VpcOriginSgId
+      Description: Allows HTTPS traffic from the CloudFront VPC origin on port 443
+      IpProtocol: tcp
+      FromPort: 443
+      ToPort: 443
+
+  ApplicationLoadBalancerSecurityGroupIngressHTTPSpoke:
+    Type: AWS::EC2::SecurityGroupIngress
+    Condition: UseSpokeVpc
+    Properties:
+      GroupId: !GetAtt ApplicationLoadBalancerSecurityGroupSpoke.GroupId
+      SourceSecurityGroupId:
+        Fn::ImportValue: devplatform-cloudfront-VpcOriginSgId
+      Description: Allows HTTP traffic from the CloudFront VPC origin on port 80 for the redirect to HTTPS
+      IpProtocol: tcp
+      FromPort: 80
+      ToPort: 80
+
+  ApplicationLoadBalancerListenerHTTPSpoke:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Condition: UseSpokeVpc
+    Properties:
+      DefaultActions:
+        - Type: redirect
+          RedirectConfig:
+            Host: "#{host}"
+            Path: "/#{path}"
+            Port: "443"
+            Protocol: HTTPS
+            Query: "#{query}"
+            StatusCode: HTTP_301
+      LoadBalancerArn: !Ref ApplicationLoadBalancerSpoke
+      Port: 80
+      Protocol: HTTP
+
+  ApplicationLoadBalancerSecurityGroupEgressSpoke:
+    Type: AWS::EC2::SecurityGroupEgress
+    Condition: UseSpokeVpc
+    Properties:
+      GroupId: !GetAtt ApplicationLoadBalancerSecurityGroupSpoke.GroupId
+      DestinationSecurityGroupId: !GetAtt ContainerServiceSecurityGroupSpoke.GroupId
+      Description: !Sub "Allow traffic to Spoke Container Service on port ${ContainerPort}"
+      IpProtocol: tcp
+      FromPort: !Ref ContainerPort
+      ToPort: !Ref ContainerPort
+
+  ContainerServiceSecurityGroupSpoke:
+    Type: AWS::EC2::SecurityGroup
+    Condition: UseSpokeVpc
+    Properties:
+      GroupDescription: !Sub "Security Group to access the ${AWS::StackName} Spoke Container Service"
+      SecurityGroupIngress:
+        - Description: !Sub "Allow traffic from the load balancer on port ${ContainerPort}"
+          SourceSecurityGroupId: !GetAtt ApplicationLoadBalancerSecurityGroupSpoke.GroupId
+          IpProtocol: tcp
+          FromPort: !Ref ContainerPort
+          ToPort: !Ref ContainerPort
+      VpcId:
+        Fn::ImportValue: !Sub "${SpokeVpcStackName}-VpcId"
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-ContainerServiceSecurityGroupSpoke"
+        - Key: Service
+          Value: ci/cd
+        - Key: Source
+          Value: !Ref SourceTagValue
+        - Key: Product
+          Value: !Ref ProductTagValue
+        - Key: System
+          Value: !Ref SystemTagValue
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTagValue
+
+  ContainerServiceSpoke:
+    Type: AWS::ECS::Service
+    Condition: UseSpokeVpc
+    Properties:
+      Cluster: !Ref ECSCluster
+      DeploymentController:
+        Type: ECS
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 100
+        MaximumPercent: 200
+        DeploymentCircuitBreaker:
+          Enable: true
+          Rollback: true
+        Alarms:
+          AlarmNames:
+            - !Ref ELB5XX10PercentAlarmSpoke
+            - !Ref LoggerErrorRateAlarm
+          Enable: true
+          Rollback: true
+      PropagateTags: SERVICE
+      HealthCheckGracePeriodSeconds: 5
+      CapacityProviderStrategy:
+        - CapacityProvider: !If [IsProduction, "FARGATE", "FARGATE_SPOT"]
+          Weight: 1
+      LoadBalancers:
+        - ContainerName: !Sub "${AWS::StackName}-TaskDefinition"
+          ContainerPort: !Ref ContainerPort
+          TargetGroupArn: !Ref ApplicationLoadBalancerTargetGroupSpoke
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          SecurityGroups:
+            - !GetAtt ContainerServiceSecurityGroupSpoke.GroupId
+          Subnets:
+            - Fn::ImportValue: !Sub "${SpokeVpcStackName}-ProtectedSubnetIdA"
+            - Fn::ImportValue: !Sub "${SpokeVpcStackName}-ProtectedSubnetIdB"
+      # The spoke service uses an ECS rolling deployment, so CloudFormation
+      # drives task definition updates. ECS-native canary is pending because the
+      # pipeline permissions boundary does not allow the ECS infrastructure role
+      # to manage the load balancer.
+      TaskDefinition: !Ref TaskDefinition
+      Tags:
+        - Key: Product
+          Value: !Ref ProductTagValue
+        - Key: System
+          Value: !Ref SystemTagValue
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-ContainerServiceSpoke"
+        - Key: Owner
+          Value: !Ref OwnerTagValue
+        - Key: Source
+          Value: !Ref SourceTagValue
+    DependsOn: ApplicationLoadBalancerListenerHTTPSSpoke
+
+  ContainerAutoScalingTargetSpoke:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Condition: UseSpokeVpc
+    Properties:
+      MaxCapacity: !FindInMap [Container, !Ref Environment, MaxCapacity]
+      MinCapacity: !FindInMap [Container, !Ref Environment, MinCapacity]
+      ResourceId: !Join
+        - "/"
+        - - "service"
+          - !Ref ECSCluster
+          - !GetAtt ContainerServiceSpoke.Name
+      RoleARN: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/ecs.application-autoscaling.amazonaws.com/AWSServiceRoleForApplicationAutoScaling_ECSService"
+      ScalableDimension: ecs:service:DesiredCount
+      ServiceNamespace: ecs
+
+  ECSStepScaleOutPolicySpoke:
+    DependsOn: ContainerAutoScalingTargetSpoke
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Condition: UseSpokeVpc
+    Properties:
+      PolicyName: ECSStepScalingOutPolicySpoke
+      PolicyType: StepScaling
+      ResourceId: !Join
+        - "/"
+        - - "service"
+          - !Ref ECSCluster
+          - !GetAtt ContainerServiceSpoke.Name
+      ScalableDimension: ecs:service:DesiredCount
+      ServiceNamespace: ecs
+      StepScalingPolicyConfiguration:
+        AdjustmentType: PercentChangeInCapacity
+        Cooldown: 60
+        MinAdjustmentMagnitude: 10
+        StepAdjustments:
+          - MetricIntervalUpperBound: 10
+            ScalingAdjustment: 300
+          - MetricIntervalLowerBound: 10
+            MetricIntervalUpperBound: 30
+            ScalingAdjustment: 600
+          - MetricIntervalLowerBound: 30
+            ScalingAdjustment: 1000
+
+  ECSStepScaleInPolicySpoke:
+    DependsOn: ContainerAutoScalingTargetSpoke
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Condition: UseSpokeVpc
+    Properties:
+      PolicyName: ECSStepScalingInPolicySpoke
+      PolicyType: StepScaling
+      ResourceId: !Join
+        - "/"
+        - - "service"
+          - !Ref ECSCluster
+          - !GetAtt ContainerServiceSpoke.Name
+      ScalableDimension: ecs:service:DesiredCount
+      ServiceNamespace: ecs
+      StepScalingPolicyConfiguration:
+        AdjustmentType: PercentChangeInCapacity
+        Cooldown: 300
+        StepAdjustments:
+          - MetricIntervalLowerBound: -10
+            MetricIntervalUpperBound: 0
+            ScalingAdjustment: -10
+          - MetricIntervalLowerBound: -20
+            MetricIntervalUpperBound: -10
+            ScalingAdjustment: -20
+          - MetricIntervalUpperBound: -20
+            ScalingAdjustment: -50
+
+  ECSStepScaleOutAlarmSpoke:
+    DependsOn: ContainerAutoScalingTargetSpoke
+    Type: AWS::CloudWatch::Alarm
+    Condition: UseSpokeVpc
+    Properties:
+      ActionsEnabled: true
+      AlarmActions:
+        - !Ref ECSStepScaleOutPolicySpoke
+      AlarmDescription: "ECSClusterOver30PercentCPUSpoke"
+      ComparisonOperator: "GreaterThanOrEqualToThreshold"
+      DatapointsToAlarm: "1"
+      Dimensions:
+        - Name: ClusterName
+          Value: !Ref ECSCluster
+        - Name: ServiceName
+          Value: !GetAtt ContainerServiceSpoke.Name
+      Unit: "Percent"
+      EvaluationPeriods: "1"
+      MetricName: "CPUUtilization"
+      Namespace: "AWS/ECS"
+      Statistic: "Average"
+      Period: "60"
+      Threshold: "30"
+
+  ECSStepScaleInAlarmSpoke:
+    DependsOn: ContainerAutoScalingTargetSpoke
+    Type: AWS::CloudWatch::Alarm
+    Condition: UseSpokeVpc
+    Properties:
+      ActionsEnabled: true
+      AlarmActions:
+        - !Ref ECSStepScaleInPolicySpoke
+      AlarmDescription: "ECSClusterUnder30PercentCPUSpoke"
+      ComparisonOperator: "LessThanThreshold"
+      DatapointsToAlarm: "5"
+      Dimensions:
+        - Name: ClusterName
+          Value: !Ref ECSCluster
+        - Name: ServiceName
+          Value: !GetAtt ContainerServiceSpoke.Name
+      Unit: "Percent"
+      EvaluationPeriods: "5"
+      MetricName: "CPUUtilization"
+      Namespace: "AWS/ECS"
+      Statistic: "Average"
+      Period: "60"
+      Threshold: "30"
+
+  ELB5XX10PercentAlarmSpoke:
+    Type: AWS::CloudWatch::Alarm
+    Condition: UseSpokeVpc
+    Properties:
+      AlarmDescription: >
+        The number of HTTP 5XX server error codes that originate from the spoke load balancer is greater than 10% of all traffic.
+        This count does not include any response codes generated by the targets.
+      EvaluationPeriods: 1
+      DatapointsToAlarm: 1
+      Threshold: 10
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: missing
+      Metrics:
+        - Id: e1
+          Label: ErrorPercent
+          ReturnData: true
+          Expression: (m1/m2)*100
+        - Id: m1
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ApplicationELB
+              MetricName: HTTPCode_ELB_5XX_Count
+              Dimensions:
+                - Name: LoadBalancer
+                  Value: !GetAtt ApplicationLoadBalancerSpoke.LoadBalancerFullName
+            Period: 60
+            Stat: Sum
+        - Id: m2
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ApplicationELB
+              MetricName: RequestCount
+              Dimensions:
+                - Name: LoadBalancer
+                  Value: !GetAtt ApplicationLoadBalancerSpoke.LoadBalancerFullName
+            Period: 60
+            Stat: Sum
+
+  #
   # ECS Alarms
   #
 
@@ -2421,3 +2872,7 @@ Outputs:
   CloudFrontDistributionEndpoint:
     Description: The Application URL.
     Value: !FindInMap [EnvironmentVariables, !Ref Environment, BASEURL]
+  ApplicationLoadBalancerSpokeArn:
+    Condition: UseSpokeVpc
+    Description: The ARN of the spoke VPC application load balancer, used as the CloudFront VPC origin.
+    Value: !Ref ApplicationLoadBalancerSpoke
