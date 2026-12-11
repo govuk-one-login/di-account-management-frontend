@@ -23,7 +23,6 @@ import { MetricUnit } from "@aws-lambda-powertools/metrics";
 import { getPasskeyConvenienceMetadataByAaguid } from "../../utils/passkeysConvenienceMetadata/index.js";
 import { createMfaClient } from "../../utils/mfaClient/index.js";
 import { AMJourneyValidBackRoutes } from "../../types.js";
-import { passkeysEnabled } from "../../config.js";
 import { convertPageQueryStringToNumber } from "../../utils/convertPageQueryStringToNumber.js";
 
 interface BackButton {
@@ -31,28 +30,14 @@ interface BackButton {
   text: string;
 }
 
-export function passkeyEnabledBackRoute(): string {
-  if (passkeysEnabled()) {
-    return AMJourneyValidBackRoutes["sign-in-details"].url;
-  } else {
-    return AMJourneyValidBackRoutes["security"].url;
-  }
-}
-
-export function passkeyEnabledBackButtonText(req: Request): string {
-  if (passkeysEnabled()) {
-    return req.t("general.backToSignInDetailsButtonText");
-  } else {
-    return req.t("general.backToSecurityButtonText");
-  }
+function backToSignInDetailsButton(req: Request): BackButton {
+  return {
+    text: req.t("general.backToSignInDetailsButtonText"),
+    url: AMJourneyValidBackRoutes["sign-in-details"].url,
+  };
 }
 
 export function updateEmailConfirmationGet(req: Request, res: Response): void {
-  const backButton: BackButton = {
-    text: passkeyEnabledBackButtonText(req),
-    url: passkeyEnabledBackRoute(),
-  };
-
   req.metrics?.addMetric("updateEmailConfirmationGet", MetricUnit.Count, 1);
   setOplSettings(
     {
@@ -70,7 +55,7 @@ export function updateEmailConfirmationGet(req: Request, res: Response): void {
     summaryText: req
       .t("pages.updateEmailConfirmation.summaryText")
       .replace("[email]", req.session.user.email),
-    backButton,
+    backButton: backToSignInDetailsButton(req),
   });
 }
 
@@ -95,10 +80,7 @@ export function updatePasswordConfirmationGet(
       url: activityHistoryUrl,
     };
   } else {
-    backButton = {
-      text: passkeyEnabledBackButtonText(req),
-      url: passkeyEnabledBackRoute(),
-    };
+    backButton = backToSignInDetailsButton(req);
   }
 
   req.metrics?.addMetric("updatePasswordConfirmationGet", MetricUnit.Count, 1);
@@ -143,10 +125,6 @@ export function updatePhoneNumberConfirmationGet(
     },
     res
   );
-  const backButton: BackButton = {
-    text: passkeyEnabledBackButtonText(req),
-    url: passkeyEnabledBackRoute(),
-  };
 
   delete req.session.user.state.changePhoneNumber;
 
@@ -156,7 +134,7 @@ export function updatePhoneNumberConfirmationGet(
     summaryText: req
       .t("pages.updatePhoneNumberConfirmation.summaryText")
       .replace("[mobile]", getLastNDigits(req.session.user.phoneNumber, 4)),
-    backButton,
+    backButton: backToSignInDetailsButton(req),
   });
 }
 
@@ -164,10 +142,6 @@ export function updateAuthenticatorAppConfirmationGet(
   req: Request,
   res: Response
 ): void {
-  const backButton: BackButton = {
-    text: passkeyEnabledBackButtonText(req),
-    url: passkeyEnabledBackRoute(),
-  };
   req.metrics?.addMetric(
     "updateAuthenticatorAppConfirmationGet",
     MetricUnit.Count,
@@ -187,7 +161,7 @@ export function updateAuthenticatorAppConfirmationGet(
     pageTitle: req.t("pages.updateAuthenticatorAppConfirmation.title"),
     panelText: req.t("pages.updateAuthenticatorAppConfirmation.panelText"),
     summaryText: req.t("pages.updateAuthenticatorAppConfirmation.summaryText"),
-    backButton,
+    backButton: backToSignInDetailsButton(req),
   });
 }
 
@@ -230,10 +204,6 @@ export async function addMfaAppMethodConfirmationGet(
     },
     res
   );
-  const backButton: BackButton = {
-    text: passkeyEnabledBackButtonText(req),
-    url: passkeyEnabledBackRoute(),
-  };
 
   delete req.session.user.state.addBackup;
 
@@ -241,7 +211,7 @@ export async function addMfaAppMethodConfirmationGet(
     pageTitle: req.t("pages.confirmaddBackup.title"),
     panelText: req.t("pages.confirmaddBackup.heading"),
     summaryText: req.t("pages.confirmaddBackup.message"),
-    backButton,
+    backButton: backToSignInDetailsButton(req),
   });
 }
 
@@ -257,11 +227,6 @@ export async function removeMfaMethodConfirmationGet(
     },
     res
   );
-
-  const backButton: BackButton = {
-    text: passkeyEnabledBackButtonText(req),
-    url: passkeyEnabledBackRoute(),
-  };
 
   let message: string;
   const removedMethod = req.session.removedMfaMethod;
@@ -288,7 +253,7 @@ export async function removeMfaMethodConfirmationGet(
     pageTitle: req.t("pages.removeBackupMethod.confirm.title"),
     panelText: req.t("pages.removeBackupMethod.confirm.heading"),
     summaryText: message,
-    backButton,
+    backButton: backToSignInDetailsButton(req),
   });
 }
 
@@ -296,11 +261,6 @@ export async function changeDefaultMfaMethodConfirmationGet(
   req: Request,
   res: Response
 ): Promise<void> {
-  const backButton: BackButton = {
-    text: passkeyEnabledBackButtonText(req),
-    url: passkeyEnabledBackRoute(),
-  };
-
   req.metrics?.addMetric(
     "changeDefaultMfaMethodConfirmationGet",
     MetricUnit.Count,
@@ -341,7 +301,7 @@ export async function changeDefaultMfaMethodConfirmationGet(
     pageTitle: req.t("pages.switchBackupMethod.confirm.title"),
     panelText: req.t("pages.switchBackupMethod.confirm.heading"),
     summaryText: message,
-    backButton,
+    backButton: backToSignInDetailsButton(req),
   });
 }
 
@@ -360,10 +320,6 @@ export async function changeDefaultMethodConfirmationGet(
   req: Request,
   res: Response
 ): Promise<void> {
-  const backButton: BackButton = {
-    text: passkeyEnabledBackButtonText(req),
-    url: passkeyEnabledBackRoute(),
-  };
   req.metrics?.addMetric(
     "changeDefaultMethodConfirmationGet",
     MetricUnit.Count,
@@ -399,7 +355,7 @@ export async function changeDefaultMethodConfirmationGet(
     pageTitle: req.t("pages.changeDefaultMethod.confirmation.title"),
     panelText: req.t("pages.changeDefaultMethod.confirmation.heading"),
     summaryText: message,
-    backButton,
+    backButton: backToSignInDetailsButton(req),
   });
 }
 
@@ -407,10 +363,6 @@ export async function createPasskeyConfirmationGet(
   req: Request,
   res: Response
 ): Promise<void> {
-  const backButton: BackButton = {
-    text: passkeyEnabledBackButtonText(req),
-    url: passkeyEnabledBackRoute(),
-  };
   req.metrics?.addMetric("createPasskeyConfirmationGet", MetricUnit.Count, 1);
 
   const mfaClient = await createMfaClient(req, res);
@@ -447,7 +399,7 @@ export async function createPasskeyConfirmationGet(
     pageTitle: req.t("pages.createPasskeyConfirmation.title"),
     panelText: req.t("pages.createPasskeyConfirmation.panelText"),
     summaryHtml: finalHtml,
-    backButton,
+    backButton: backToSignInDetailsButton(req),
   });
 }
 
@@ -455,10 +407,6 @@ export async function removePasskeyConfirmationGet(
   req: Request,
   res: Response
 ): Promise<void> {
-  const backButton: BackButton = {
-    text: passkeyEnabledBackButtonText(req),
-    url: passkeyEnabledBackRoute(),
-  };
   req.metrics?.addMetric("removePasskeyConfirmationGet", MetricUnit.Count, 1);
 
   const mfaClient = await createMfaClient(req, res);
@@ -484,6 +432,6 @@ export async function removePasskeyConfirmationGet(
     pageTitle: req.t("pages.removePasskeyConfirmation.title"),
     panelText: req.t("pages.removePasskeyConfirmation.panelText"),
     summaryText,
-    backButton,
+    backButton: backToSignInDetailsButton(req),
   });
 }
