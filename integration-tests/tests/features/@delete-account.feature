@@ -15,7 +15,9 @@ Feature: Delete account
         Then the page meets our accessibility standards
         And the page title is prefixed with "Are you sure you want to delete your GOV.UK One Login?"
         And I am shown a "Cancel and go back" link with the href "/security"
+        And the page looks as expected
         Given I click the "Delete your GOV.UK One Login" button
         Then the page meets our accessibility standards
         And the page title is prefixed with "You’ve deleted your GOV.UK One Login"
         And I am shown a "Go to the GOV.UK homepage" link with the href "https://www.gov.uk"
+        And the page looks as expected
