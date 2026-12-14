@@ -852,15 +852,13 @@
         "webchat": {
           "heading": "Webchat",
           "paragraphs1": [
-            "Get help from GOV.UK One Login’s digital assistant or chat with a member of the support team.",
-            "You might be asked for your reference code when you chat to us.",
-            "You can chat live with our support team Monday to Friday, 8am to 8pm UK time.",
-            "The digital assistant is always available."
+            "Get help from GOV.UK One Login’s digital assistant anytime.",
+            "You might be asked for a reference code."
           ],
           "linkText": "Use webchat",
           "javascriptDisabled": {
             "paragraphs1": [
-              "Use webchat to get help from GOV.UK One Login’s digital assistant or chat with a member of the support team.",
+              "Get help from GOV.UK One Login’s digital assistant anytime.",
               "You need JavaScript to use webchat.",
               "The browser you’re using does not support JavaScript or it’s turned off. You can either:"
             ],
