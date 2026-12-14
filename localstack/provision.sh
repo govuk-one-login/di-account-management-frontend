@@ -18,6 +18,10 @@
 #############################################
 # Create environment variables for localstack
 #############################################
+new_uuid() {
+  node -e "console.log(require('crypto').randomUUID())"
+}
+
 setup_environment() {
   # Set the endpoint URL for DynamoDB
   ENDPOINT_URL="http://localhost:4566"
@@ -240,14 +244,12 @@ create_and_populate_activity_log_table_for_default_user() {
         ' \
       --region eu-west-2
 
-  npm install -g uuid@10.0.0
-
   # Generate 20 activity logs
   i=1
   while [ $i -le 50 ]; do
     # Generate a unique session_id and event_id for each item
     SESSION_ID="session_${i}"
-    EVENT_ID=$(uuid)
+    EVENT_ID=$(new_uuid)
 
     # Adjust the timestamp to simulate different times
     TIMESTAMP=$((1680025701 + i * 100))
@@ -377,14 +379,12 @@ create_and_populate_activity_log_table() {
         ' \
       --region eu-west-2
 
-  npm install -g uuid@10.0.0
-
   # Generate 20 activity logs
   i=1
   while [ $i -le 50 ]; do
     # Generate a unique session_id and event_id for each item
     SESSION_ID="session_${i}"
-    EVENT_ID=$(uuid)
+    EVENT_ID=$(new_uuid)
 
     # Adjust the timestamp to simulate different times
     TIMESTAMP=$((1680025701 + i * 100))

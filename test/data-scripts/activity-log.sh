@@ -1,10 +1,14 @@
 #!/bin/zsh
 
+new_uuid() {
+  node -e "console.log(require('crypto').randomUUID())"
+}
+
 REGION="eu-west-2"
 
 i=1
 while [ $i -le 20 ]; do
-  EVENT_ID=$(uuid)
+  EVENT_ID=$(new_uuid)
   SESSION_ID="session_${i}"
   TIMESTAMP=$((1680025701 + i * 100))
 

@@ -18,9 +18,7 @@ Then(
 
     if (javaScriptEnabled) {
       await expect(
-        page.getByText(
-          "You can chat live with our support team Monday to Friday, 8am to 8pm UK time."
-        )
+        page.getByText("You might be asked for a reference code.")
       ).toBeVisible();
       await expect(getInlineWebchatButton({ page })).toBeVisible();
       await expect(getInlineWebchatButton({ page })).toBeEnabled();

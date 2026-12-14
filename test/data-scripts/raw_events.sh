@@ -1,5 +1,9 @@
 #!/bin/zsh
 
+new_uuid() {
+  node -e "console.log(require('crypto').randomUUID())"
+}
+
 REGION="eu-west-2"
 
 i=1
@@ -9,7 +13,7 @@ while [ $i -le 20 ]; do
 
   raw_event='{
     "id": {
-      "S": "'$(uuid)'"
+      "S": "'$(new_uuid)'"
     },
     "timestamp": {
       "N": "'${TIMESTAMP}'"
@@ -23,7 +27,7 @@ while [ $i -le 20 ]; do
           "S": "vehicleOperatorLicense"
         },
         "event_id": {
-          "S": "'$(uuid)'"
+          "S": "'$(new_uuid)'"
         },
         "event_name": {
           "S": "AUTH_AUTH_CODE_ISSUED"

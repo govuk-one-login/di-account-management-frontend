@@ -100,9 +100,6 @@ Parameters:
     AllowedValues:
       - CodeDeployDefault.ECSLinear10PercentEvery3Minutes
       - CodeDeployDefault.ECSAllAtOnce
-  CSLSDestinationArn:
-    Type: "String"
-    Default: "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
 
 Conditions:
   UseCodeSigning:
@@ -134,11 +131,6 @@ Conditions:
   UseStubServices: !Or
     - !Equals [!Ref Environment, build]
     - !Equals [!Ref Environment, dev]
-
-  ExportLogsToSplunk:
-    Fn::Or:
-      - !Equals [!Ref Environment, integration]
-      - !Equals [!Ref Environment, production]
 
 Mappings:
   ElasticLoadBalancerAccountIds:
@@ -2168,14 +2160,6 @@ Resources:
               StringEquals:
                 "aws:SourceAccount": !Ref AWS::AccountId
 
-  ApiGatewayAccessLogGroupCSLSSubscription:
-    Condition: ExportLogsToSplunk
-    Type: AWS::Logs::SubscriptionFilter
-    Properties:
-      DestinationArn: !Ref CSLSDestinationArn
-      FilterPattern: ""
-      LogGroupName: !Ref ApiGatewayAccessLogGroup
-
   #
   # Fargate Task Extra
   #
@@ -2296,14 +2280,6 @@ Resources:
     Properties:
       AliasName: !Sub "alias/${AWS::StackName}/${Environment}/QueueKmsKey"
       TargetKeyId: !Ref QueueKmsKey
-
-  TaskLogGroupCSLSSubscription:
-    Condition: ExportLogsToSplunk
-    Type: AWS::Logs::SubscriptionFilter
-    Properties:
-      DestinationArn: !Ref CSLSDestinationArn
-      FilterPattern: "{$._aws.CloudWatchMetrics NOT EXISTS}"
-      LogGroupName: !Ref TaskLogGroup
 
   #
   # Logging
