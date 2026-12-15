@@ -51,9 +51,7 @@
         <a class="govuk-link govuk-link--no-visited-state" href="{{ "SEARCH_SERVICES" | getPath }}">{{ "pages.searchServices.clearSearch" | translate }}</a>
       </p>
       {% endif %}
-      <div class="search-results__filter-panel">
-        <span class="govuk-body">{{ "pages.searchServices.sortedText" | translate }}</span>
-      </div>
+      <p class="govuk-body">{{ "pages.searchServices.sortedText" | translate }}</p>
     </form>
     {% if (resultsCount > 0) %}
     <ul class="govuk-list search-results">
