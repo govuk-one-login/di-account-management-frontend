@@ -111,3 +111,13 @@ Then("the page has the {string} link", async ({ page }, content: string) => {
     page.getByRole("link", { name: content, exact: true })
   ).toBeVisible();
 });
+
+Then(
+  "I am shown a {string} link with the href {string}",
+  async ({ page }, linkText: string, expectedHref: string) => {
+    const link = page.locator(`a[href="${expectedHref}"]`, {
+      hasText: new RegExp(`^\\s*${linkText}\\s*$`),
+    });
+    await expect(link).toBeVisible();
+  }
+);
