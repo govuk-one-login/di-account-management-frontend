@@ -73,7 +73,7 @@ jobs:
           aws-region: eu-west-2
 
       - name: Login to GDS Dev Dynatrace Container Registry
-        uses: docker/login-action@d0b8297dd55199249f38268efae35fcb03f75aab
+        uses: docker/login-action@9913a7f286035e7f7d4e6649a9e524bd93b5c315
         with:
           registry: khw46367.live.dynatrace.com
           username: khw46367
