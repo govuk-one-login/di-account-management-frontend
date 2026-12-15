@@ -46,11 +46,11 @@
   "dependencies": {
     "@aws-crypto/client-node": "^5.0.2",
     "@aws-lambda-powertools/metrics": "^2.37.0",
-    "@aws-sdk/client-dynamodb": "^3.1176.0",
-    "@aws-sdk/client-kms": "^3.1176.0",
-    "@aws-sdk/client-sns": "^3.1176.0",
-    "@aws-sdk/client-sqs": "^3.1176.0",
-    "@aws-sdk/lib-dynamodb": "^3.1176.0",
+    "@aws-sdk/client-dynamodb": "^3.1186.0",
+    "@aws-sdk/client-kms": "^3.1186.0",
+    "@aws-sdk/client-sns": "^3.1186.0",
+    "@aws-sdk/client-sqs": "^3.1186.0",
+    "@aws-sdk/lib-dynamodb": "^3.1186.0",
     "@aws-sdk/util-dynamodb": "^3.985.0",
     "@govuk-one-login/frontend-analytics": "^4.2.4",
     "@govuk-one-login/frontend-device-intelligence": "^1.2.0",
@@ -69,12 +69,12 @@
     "flexsearch": "^0.8.212",
     "govuk-frontend": "^5.14.0",
     "helmet": "8.3.0",
-    "i18next": "27.2.7",
+    "i18next": "27.2.11",
     "i18next-fs-backend": "2.7.3",
-    "i18next-http-middleware": "3.11.1",
+    "i18next-http-middleware": "3.11.2",
     "jose": "^5.10.0",
     "jsdom": "^27.4.0",
-    "libphonenumber-js": "^1.13.17",
+    "libphonenumber-js": "^1.13.18",
     "nunjucks": "^3.2.4",
     "obscenity": "^0.4.6",
     "openid-client": "^5.7.1",
@@ -83,9 +83,9 @@
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "qrcode": "^1.5.4",
-    "valibot": "^1.5.0",
+    "valibot": "^1.6.0",
     "xss": "^1.0.17",
-    "xstate": "^5.33.4"
+    "xstate": "^5.33.5"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -133,6 +133,6 @@
     "json5": "2.2.3"
   },
   "optionalDependencies": {
-    "@rollup/rollup-darwin-arm64": "^4.68.8"
+    "@rollup/rollup-darwin-arm64": "^4.70.1"
   }
 }
