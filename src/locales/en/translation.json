@@ -125,8 +125,7 @@
       "paragraphs": [
         "At the moment, you can only use GOV.UK One Login to access some government services.",
         "In the future, you’ll be able to use it to access all services on GOV.UK.",
-        "This list does not show all services that use GOV.UK One Login.",
-        "Some related services are grouped together, and some new services are not listed until they are available to everyone."
+        "This list does not show all services that use GOV.UK One Login. Some related services are grouped together, and some new services are not listed until they are available to everyone."
       ],
       "searchLabel": "Search for a service",
       "searchButton": "Search for services using GOV.UK One Login",
