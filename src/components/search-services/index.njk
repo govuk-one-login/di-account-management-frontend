@@ -11,15 +11,6 @@
   <meta name="description" content="{{'pages.searchServices.metaDescription' | translate }}">
 {% endblock %}
 
-{% set resultsCountText %}
-  {% if resultsCount === 1 %}
-    {{ "pages.searchServices.oneResult" | translate }}
-  {% elseif (resultsCount > 0) %}
-      {{ "pages.searchServices.manyResults" | translate | replace("[count]", resultsCount) }}
-  {% else %}
-      {{ "pages.searchServices.noResults" | translate }}
-  {% endif %}
-{% endset %}
 {% block pageContent %}
     <h1 class="govuk-heading-l">{{ "pages.searchServices.heading" | translate }}</h1>
     {% set paragraphs = 'pages.searchServices.paragraphs' | translate({ returnObjects: true }) %}
@@ -60,10 +51,7 @@
         <a class="govuk-link govuk-link--no-visited-state" href="{{ "SEARCH_SERVICES" | getPath }}">{{ "pages.searchServices.clearSearch" | translate }}</a>
       </p>
       {% endif %}
-      <div class="search-results__filter-panel">
-        <span class="govuk-body">{{ "pages.searchServices.sortedText" | translate }}</span>
-        <span class="govuk-body">{{ resultsCountText }}</span>
-      </div>
+      <p class="govuk-body">{{ "pages.searchServices.sortedText" | translate }}</p>
     </form>
     {% if (resultsCount > 0) %}
     <ul class="govuk-list search-results">
