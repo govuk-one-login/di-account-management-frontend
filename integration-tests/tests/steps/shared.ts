@@ -14,6 +14,7 @@ const pageTitleToPath: Record<string, string> = {
   "Services you can use with GOV.UK One Login": "/services-using-one-login",
   "Global logout confirm": "/global-logout/confirm",
   "Sign in details": "/sign-in-details",
+  "Delete account": "/delete-account",
 };
 
 Then("the page meets our accessibility standards", async ({ page }) => {
