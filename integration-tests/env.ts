@@ -26,6 +26,9 @@ const envSchema = v.object({
     v.union([v.literal("pre"), v.literal("post")]),
     "post"
   ),
+  // Set by the deploy pipeline: TEST runs in the legacy VPC and
+  // TEST_SPOKE_VPC runs the same tests from the spoke VPC.
+  DEV_PLATFORM_STAGE: v.optional(v.string()),
   TEST_REPORT_DIR: v.optional(v.string()),
   UPDATE_SNAPSHOTS: v.optional(boolish, false),
 });

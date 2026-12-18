@@ -1,6 +1,6 @@
 resource "aws_cloudformation_stack" "account_mgmt_frontend_pipeline" {
   name         = "account-mgmt-frontend-pipeline"
-  template_url = "https://template-storage-templatebucket-1upzyw6v9cs42.s3.amazonaws.com/sam-deploy-pipeline/template-v2.yaml"
+  template_url = "https://template-storage-templatebucket-1upzyw6v9cs42.s3.amazonaws.com/sam-deploy-pipeline/template-v2.108.0.yaml"
 
   parameters = {
     AbortOnCheckovFailure                           = "CONTINUE"
@@ -51,6 +51,7 @@ resource "aws_cloudformation_stack" "account_mgmt_frontend_pipeline" {
     SigningProfileArn                               = var.pipelineSigningProfileArn
     SigningProfileVersionArn                        = var.pipelineSigningProfileVersionArn
     SlackNotificationType                           = var.pipelineSlackNotificationType
+    SpokeVpcStackName                               = var.pipelineSpokeVpcStackName
     StepFunctionsCanaryDeployment                   = "None"
     StoreTestReportInS3Bucket                       = "No"
     SubEnvironment                                  = "none"
@@ -85,12 +86,42 @@ resource "aws_cloudformation_stack" "certificate_stack" {
   capabilities = ["CAPABILITY_NAMED_IAM", "CAPABILITY_AUTO_EXPAND"]
 }
 
+data "aws_cloudformation_export" "spoke_vpc_id" {
+  count    = var.pipelineSpokeVpcStackName != "none" ? 1 : 0
+  provider = aws.london
+  name     = "${var.pipelineSpokeVpcStackName}-VpcId"
+}
+
+data "aws_cloudformation_stack" "app_stack" {
+  count    = var.pipelineSpokeVpcStackName != "none" ? 1 : 0
+  provider = aws.london
+  name     = "account-mgmt-frontend"
+}
+
+data "aws_lb" "spoke" {
+  count    = var.pipelineSpokeVpcStackName != "none" ? 1 : 0
+  provider = aws.london
+  arn      = data.aws_cloudformation_stack.app_stack[0].outputs["ApplicationLoadBalancerSpokeArn"]
+}
+
+locals {
+  # CloudFront VPC origin and staging distribution (header-based continuous deployment)
+  # pointing at the spoke load balancer, only when the spoke VPC is enabled
+  vpc_origin_parameters = var.pipelineSpokeVpcStackName != "none" ? {
+    VpcOriginEndpointConfigArn              = data.aws_cloudformation_stack.app_stack[0].outputs["ApplicationLoadBalancerSpokeArn"]
+    VpcOriginVpcId                          = data.aws_cloudformation_export.spoke_vpc_id[0].value
+    EnableStagingDistribution               = "true"
+    ContinuousDeploymentPolicyType          = "SingleHeader"
+    CloudfrontDistributionOriginsDomainName = data.aws_lb.spoke[0].dns_name
+  } : {}
+}
+
 resource "aws_cloudformation_stack" "cloudfront_stack" {
   provider     = aws.london
   name         = "devplatform-cloudfront"
   template_url = "https://template-storage-templatebucket-1upzyw6v9cs42.s3.amazonaws.com/cloudfront-distribution/template.yaml"
 
-  parameters = {
+  parameters = merge({
     AddWWWPrefix                                                   = "false"
     CloudFrontWafACL                                               = "none"
     DistributionAlias                                              = var.cloudfrontDistributionAlias
@@ -108,7 +139,7 @@ resource "aws_cloudformation_stack" "cloudfront_stack" {
     PreviousOriginCloakingHeader                                   = "none"
     StandardLoggingEnabled                                         = "true"
     CloudFrontCertArn                                              = aws_cloudformation_stack.certificate_stack.outputs["CertificateARN"]
-  }
+  }, local.vpc_origin_parameters)
 
   tags = {
     FMSGlobalCustomPolicy     = "true"
