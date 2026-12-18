@@ -1,9 +1,11 @@
 import { test as base, createBdd } from "playwright-bdd";
+import type { Page } from "@playwright/test";
 import { env } from "../../env";
 
 export const test = base.extend<{
   skips: undefined;
   fails: undefined;
+  secondTabPage: Page;
 }>({
   skips: [
     async ({ $test, $tags, isMobile }, use) => {
@@ -36,6 +38,10 @@ export const test = base.extend<{
 
   javaScriptEnabled: async ({ $tags }, use) => {
     await use(!$tags.includes("@noJs"));
+  },
+
+  secondTabPage: async ({ context }, use) => {
+    await use(await context.newPage());
   },
 });
 
