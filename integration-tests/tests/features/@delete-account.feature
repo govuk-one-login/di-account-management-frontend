@@ -78,6 +78,10 @@ Feature: Delete account
     Given I click the "Cancel and go back" link
     Then the page title is prefixed with "Security"
 
+  Scenario: Access to delete account while not logged is not possible
+    Given I go to the "Delete account" page
+    Then I am on the sign in page
+
   Scenario: Delete account bypassing the delete account page is not possible
     Given I go to the "Root" page
     And I sign in as the "default" user
