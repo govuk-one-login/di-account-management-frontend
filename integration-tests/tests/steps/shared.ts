@@ -14,6 +14,8 @@ const pageTitleToPath: Record<string, string> = {
   "Services you can use with GOV.UK One Login": "/services-using-one-login",
   "Global logout confirm": "/global-logout/confirm",
   "Sign in details": "/sign-in-details",
+  "Change password": "/change-password",
+  "Password update confirmation": "/password-updated-confirmation",
 };
 
 Then("the page meets our accessibility standards", async ({ page }) => {
@@ -31,6 +33,13 @@ Given("I sign in as the {string} user", async ({ page }, userType: string) => {
 Given("I go to the {string} page", async ({ page }, pageTitle: string) => {
   await page.goto(pageTitleToPath[pageTitle]);
 });
+
+Given(
+  "I go to the {string} page with params {string}",
+  async ({ page }, pageTitle: string, params: string) => {
+    await page.goto(`${pageTitleToPath[pageTitle]}?${params}`);
+  }
+);
 
 Given("I click the {string} link", async ({ page }, linkLabel: string) => {
   await page.getByRole("link", { name: linkLabel, exact: true }).click();
@@ -63,6 +72,13 @@ Given(
   async ({ page }, password: string) => {
     await page.getByLabel("Enter your password").fill(password);
     await page.getByRole("button", { name: "Continue" }).click();
+  }
+);
+
+Given(
+  "I click the detail block {string}",
+  async ({ page }, detailBlockTitle: string) => {
+    await page.getByText(detailBlockTitle).click();
   }
 );
 
@@ -121,3 +137,7 @@ Then(
     await expect(link).toBeVisible();
   }
 );
+
+Then("I am shown the error {string}", async ({ page }, errorText: string) => {
+  await expect(page.locator(".govuk-error-summary")).toContainText(errorText);
+});

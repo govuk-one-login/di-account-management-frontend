@@ -57,13 +57,6 @@ Then(
   }
 );
 
-Given(
-  "I click the detail block {string}",
-  async ({ page }, detailBlockTitle: string) => {
-    await page.getByText(detailBlockTitle).click();
-  }
-);
-
 Then(
   "I can see the explanation details {string}",
   async ({ page }, explanationDetails: string) => {
