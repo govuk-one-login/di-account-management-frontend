@@ -32,6 +32,13 @@ Given("I go to the {string} page", async ({ page }, pageTitle: string) => {
   await page.goto(pageTitleToPath[pageTitle]);
 });
 
+Given(
+  "I open the {string} page in a second tab",
+  async ({ secondTabPage }, pageTitle: string) => {
+    await secondTabPage.goto(pageTitleToPath[pageTitle]);
+  }
+);
+
 Given("I click the {string} link", async ({ page }, linkLabel: string) => {
   await page.getByRole("link", { name: linkLabel, exact: true }).click();
 });
@@ -70,6 +77,15 @@ Then(
   "the page title is prefixed with {string}",
   async ({ page }, pageTitlePrefix: string) => {
     await expect(page).toHaveTitle(`${pageTitlePrefix} - GOV.UK One Login`);
+  }
+);
+
+Then(
+  "the second tab page title is prefixed with {string}",
+  async ({ secondTabPage }, pageTitlePrefix: string) => {
+    await expect(secondTabPage).toHaveTitle(
+      `${pageTitlePrefix} - GOV.UK One Login`
+    );
   }
 );
 
