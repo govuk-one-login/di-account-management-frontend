@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 
 const { Then, Given } = bdd;
 
-export const pageTitleToPath: Record<string, string> = {
+const pageTitleToPath: Record<string, string> = {
   Healthcheck: "/healthcheck",
   Root: "/",
   Security: "/security",
@@ -31,6 +31,13 @@ Given("I sign in as the {string} user", async ({ page }, userType: string) => {
 Given("I go to the {string} page", async ({ page }, pageTitle: string) => {
   await page.goto(pageTitleToPath[pageTitle]);
 });
+
+Given(
+  "I open the {string} page in a second tab",
+  async ({ secondTabPage }, pageTitle: string) => {
+    await secondTabPage.goto(pageTitleToPath[pageTitle]);
+  }
+);
 
 Given("I click the {string} link", async ({ page }, linkLabel: string) => {
   await page.getByRole("link", { name: linkLabel, exact: true }).click();
@@ -70,6 +77,15 @@ Then(
   "the page title is prefixed with {string}",
   async ({ page }, pageTitlePrefix: string) => {
     await expect(page).toHaveTitle(`${pageTitlePrefix} - GOV.UK One Login`);
+  }
+);
+
+Then(
+  "the second tab page title is prefixed with {string}",
+  async ({ secondTabPage }, pageTitlePrefix: string) => {
+    await expect(secondTabPage).toHaveTitle(
+      `${pageTitlePrefix} - GOV.UK One Login`
+    );
   }
 );
 

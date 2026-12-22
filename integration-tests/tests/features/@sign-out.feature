@@ -39,7 +39,6 @@ Feature: Sign out
     And I sign in as the "default" user
     And I click the "Sign out" button
     When I navigate back
-    #And the page has finished loading
     Then I am on the sign in page
 
   Scenario: A user that signs out can sign in again
