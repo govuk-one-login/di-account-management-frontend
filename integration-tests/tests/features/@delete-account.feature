@@ -14,6 +14,7 @@ Feature: Delete account
     And the page looks as expected
     Given I enter and submit my password "f4kePa55wo2d?!"
     Then the page meets our accessibility standards
+    And the page looks as expected
     And the page title is prefixed with "Are you sure you want to delete your GOV.UK One Login?"
     And I am shown a "Cancel and go back" link with the href "/security"
     Given I click the "Delete your GOV.UK One Login" button
